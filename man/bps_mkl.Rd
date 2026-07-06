@@ -49,7 +49,9 @@ main-effect bandwidths for each pathway.}
 
 \item{gammas}{Numeric vector of length \code{L} containing initial gamma values.}
 
-\item{Etas}{List of \code{L} numeric eta matrices.}
+\item{Etas}{List of \code{L} initial network matrices. Each matrix gives the
+starting eta values for the candidate main effects and interactions in one
+pathway.}
 }
 \value{
 A list with MCMC draws and diagnostics:
@@ -81,43 +83,34 @@ sigma2 <- 1
 beta <- c(0, 2, 2)
 gamma <- ifelse(beta == 0, 0, 1)
 
-pathway <- simulate_pathway(
+A <- sim_pathway(
   p = p,
   n_pathways = L,
   pathway_p = 10,
   n_edges = 15,
-  n_imp_edges = 5,
-  n_imp_main = 2,
-  main = TRUE,
   seed = 1
 )
 
-X <- matrix(runif(n * p), nrow = n, ncol = p)
-X <- scale(X)
-
-A <- pathway$A
-A_imp <- pathway$A_imp
-FX <- matrix(0, nrow = n, ncol = L)
-
-for (l in seq_len(L)) {
-  K <- get_K(X, A_imp[[l]], c(1, 1))
-  # Sample fx from MVN(0, K).
-  FX[, l] <- drop(t(chol(K + 1e-8 * diag(n))) \%*\% rnorm(n))
-}
-
-Y <- drop(FX \%*\% beta + rnorm(n, sd = sqrt(sigma2)))
+dat <- sim_data(
+  A_list = A,
+  n = n,
+  n_imp_edges = 5,
+  pathway_weight = beta,
+  sigma2 = sigma2,
+  n_imp_main = 2,
+  seed = 1
+)
 
 result <- bps_mkl(
   iterations = 5000,
   burn = 1000,
   L = L,
-  As = A,
-  Y = Y,
-  X = X,
+  As = dat$A,
+  Y = dat$Y,
+  X = dat$X,
   sigma2 = sigma2,
   betas = beta,
-  gammas = gamma,
-  Etas = A_imp
+  gammas = gamma
 )
 }
 

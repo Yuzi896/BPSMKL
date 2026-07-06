@@ -3,42 +3,38 @@
 #' `res_summary()` summarizes posterior pathway and eta inclusion probabilities
 #' from a fitted BPS-MKL result object. It always returns an `idx_res` data
 #' frame with pathway labels, predictor index pairs, and estimated eta
-#' probabilities. When simulated truth is supplied through `pathway`, it also
+#' probabilities. When simulated truth is supplied through `A_imp`, it also
 #' returns pathway-level AUC values. When `Figure = TRUE` and `ggplot2` is
-#' available, it also returns diagnostic heatmaps.
+#' available, it also returns tile plots of estimated inclusion probabilities
+#' and, when `A_imp` is supplied, true important effects.
 #'
 #' @param res Result list returned by `bps_mkl()` or `bps_mkl_app()`.
-#' @param pathway Optional simulated pathway object, such as the output from
-#'   `simulate_pathway()`. When supplied, `pathway$A_imp` is used as truth for
-#'   AUC calculation and optional figures.
-#' @param gammas Optional numeric vector of true pathway inclusion indicators.
-#'   When supplied with `pathway` and `Figure = TRUE`, truth heatmaps multiply
-#'   `A_imp` by `gammas`.
-#' @param p Optional integer number of predictors. If `NULL`, this is inferred
-#'   from `dim(res$eta_whole[[1]])[1]`.
+#' @param A_imp Optional list of `L` true important-effect matrices that
+#'   contribute to the response variable. When supplied, `A_imp` is used as
+#'   truth for AUC calculation and optional figures.
 #' @param burnin Integer number of initial MCMC draws to discard. Defaults to
 #'   `0`.
-#' @param Figure Logical. If `TRUE`, return heatmap figures when `ggplot2` is
-#'   available. Defaults to `FALSE`.
+#' @param Figure Logical. If `TRUE` and `ggplot2` is available, return tile
+#'   plots showing estimated eta inclusion probabilities and, when `A_imp` is
+#'   supplied, true important effects. Defaults to `FALSE`.
 #'
 #' @return A list containing:
 #' \describe{
 #'   \item{`idx_res`}{A data frame with `pathway_id`, `idx1`, `idx2`,
-#'   `estimated`, and `P_pathway`. If `pathway` is supplied, it also contains
+#'   `estimated`, and `P_pathway`. If `A_imp` is supplied, it also contains
 #'   `truth`.}
 #'   \item{`auc_sim`}{A data frame with pathway-level AUC values. Returned only
-#'   when `pathway` is supplied.}
-#'   \item{`Figure`}{A list of pathway heatmaps. Returned only when
-#'   `Figure = TRUE` and `ggplot2` is available. If `pathway` is supplied,
-#'   truth heatmaps are included.}
+#'   when `A_imp` is supplied.}
+#'   \item{`Figure`}{A list of tile plots. Returned only when `Figure = TRUE`
+#'   and `ggplot2` is available. If `A_imp` is supplied, tile plots of the true
+#'   important effects are included.}
 #' }
 #'
 #' @export
 res_summary <- function(res,
-                        pathway = NULL,
-                        gammas = NULL,
-                        p = NULL,
+                        A_imp = NULL,
                         burnin = 0, Figure = FALSE) {
+
   L <- length(res$eta_whole)
   N <- nrow(res$gamma_save)
   if (burnin < 0 || burnin >= N) {
@@ -50,7 +46,7 @@ res_summary <- function(res,
     p <- dim(res$eta_whole[[1]])[1]
   }
 
-  has_truth <- !is.null(pathway) && !is.null(gammas)
+  has_truth <- !is.null(A_imp)
   gamma_prob <- numeric(L)
   idx_res_list <- vector("list", L)
   eta_prob <- vector("list", L)
@@ -93,7 +89,7 @@ res_summary <- function(res,
     if (has_truth) {
       truth <- rep(0, nrow(idx))
       for (kk in seq_len(nrow(idx))) {
-        truth[kk] <- pathway$A_imp[[i]][idx$idx1[kk], idx$idx2[kk]]
+        truth[kk] <- A_imp[[i]][idx$idx1[kk], idx$idx2[kk]]
       }
       idx_res_i$truth <- truth
 
@@ -121,8 +117,7 @@ res_summary <- function(res,
   if (isTRUE(Figure) &&
       requireNamespace("ggplot2", quietly = TRUE)) {
 
-    true_gamma <- if (is.null(gammas)) rep(1, L) else gammas
-    figs <- vector("list", L)
+     figs <- vector("list", L)
 
     for (k in seq_len(L)) {
       idx_sub <- sort(unique(c(res$eta_idx[[k]])))
@@ -132,16 +127,18 @@ res_summary <- function(res,
         expand.grid(Var1 = idx_sub, Var2 = idx_sub),
         value = as.vector(mat_eta[idx_sub, idx_sub])
       )
+      eta_df$value <- ifelse(eta_df$Var1 > eta_df$Var2, NA, eta_df$value)
 
       p1 <- ggplot2::ggplot(
         eta_df,
         ggplot2::aes(factor(Var1), factor(Var2), fill = value)
       ) +
         ggplot2::geom_tile() +
-        ggplot2::scale_fill_viridis_c(limits = c(0, 1)) +
+        ggplot2::scale_fill_viridis_c(limits = c(0, 1),
+                                      na.value = "grey80") +
         ggplot2::coord_fixed() +
         ggplot2::labs(
-          title = paste0("Inferred Eta[[", k, "]] ","Pathway Prob: ",gamma_prob[k]),
+          title = paste0("Pathway ", k, ": Estimated Inclusion Probabilities (P = ", round(gamma_prob[k], 3), ")"),
           x = "Node i",
           y = "Node j"
         ) +
@@ -150,15 +147,19 @@ res_summary <- function(res,
       if (has_truth) {
         truth_df <- data.frame(
           expand.grid(Var1 = idx_sub, Var2 = idx_sub),
-          value = as.vector(pathway$A_imp[[k]][idx_sub, idx_sub]) * true_gamma[k]
+          value = as.vector(A_imp[[k]][idx_sub, idx_sub])
         )
+        truth_df$value <- ifelse(truth_df$Var1 > truth_df$Var2, NA, truth_df$value)
 
         p2 <- ggplot2::ggplot(
           truth_df,
           ggplot2::aes(factor(Var1), factor(Var2), fill = factor(value))
         ) +
           ggplot2::geom_tile() +
-          ggplot2::scale_fill_manual(values = c("white", "black")) +
+          ggplot2::scale_fill_manual(
+            values = c("0" = "white", "1" = "black"),
+            na.value = "grey80"
+          ) +
           ggplot2::coord_fixed() +
           ggplot2::labs(
             title = paste0("Truth for Pathway ", k),

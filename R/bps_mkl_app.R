@@ -22,7 +22,9 @@
 #'   main-effect bandwidths for each pathway.
 #' @param betas Numeric vector of length `L` containing initial beta values.
 #' @param gammas Numeric vector of length `L` containing initial gamma values.
-#' @param Etas List of `L` numeric eta matrices.
+#' @param Etas List of `L` initial network matrices. Each matrix gives the
+#'   starting eta values for the candidate main effects and interactions in one
+#'   pathway.
 #'
 #' @return A list with MCMC draws and diagnostics:
 #' \describe{

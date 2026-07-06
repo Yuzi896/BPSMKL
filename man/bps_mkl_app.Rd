@@ -53,7 +53,9 @@ main-effect bandwidths for each pathway.}
 
 \item{gammas}{Numeric vector of length \code{L} containing initial gamma values.}
 
-\item{Etas}{List of \code{L} numeric eta matrices.}
+\item{Etas}{List of \code{L} initial network matrices. Each matrix gives the
+starting eta values for the candidate main effects and interactions in one
+pathway.}
 }
 \value{
 A list with MCMC draws and diagnostics:
