@@ -35,32 +35,6 @@ static void ProgressBar(int cur, int total, int step = 10)
               << spinny_thing << status << std::flush;
 }
 
-static List cal_post(vec gammas, vec betas, double sigma2, List K_list, int L, vec constants, vec Y)
-{
-
-  // double log_prior = 0;
-
-  int n = Y.n_rows; // number of observations
-  vec J(Y.size(), fill::ones);
-  mat K_whole(n, n, fill::zeros);
-
-  for (int l = 0; l < L; l++)
-  {
-    mat K = as<mat>(K_list[l]);
-    K = (gammas[l] * pow(betas[l], 2)) * K;
-    K_whole += K;
-  }
-
-  mat cov = K_whole + sigma2 * eye(n, n); // kernel is important
-
-  // sample for Y
-  vec mu = 0 * J;
-  vec sample_y = mvnrnd(mu, cov);
-
-  return List::create(
-    _["Y"] = sample_y);
-}
-
 
 double cal_lik_nys(
     const arma::vec& gammas,
@@ -264,7 +238,6 @@ NysKernel get_K_nys_fast(
     int eta = -1,
     const int k_update = -1
 ) {
-  const int N = X.n_rows;
   const int m = landmark_idx.n_elem;
   const int mn = non_landmark_idx.n_elem;
 
@@ -592,32 +565,6 @@ void update_gamma(int l,
   }
 }
 
-static rowvec mat_to_vec(mat C)
-{
-  int n = C.n_cols;
-  rowvec X(n * n);
-
-  for (int i = 0; i < n; i++)
-  {
-    for (int j = 0; j < n; j++)
-    {
-      X(i * n + j) = C(i, j); // Using your specific indexing logic
-    }
-  }
-  return X;
-}
-
-// maybe we should change this into log normal
-static double prior_lambda(vec constants, double lambda)
-{
-  double a = constants(4);
-  double b = constants(5);
-
-  // prior for sigma
-  double log_prior = a * log(b) - lgamma(a) - (a + 1.0) * log(lambda) - b / lambda;
-  return log_prior;
-}
-
 void update_lambda(vec& lambdas,
                    double sigma2,
                    double& ll,
@@ -879,7 +826,7 @@ Rcpp::List run_mcmc_opt(int iterations, int burn, int L,
   arma::vec ll_save(iterations);
 
   int accept_sigma2 = 0;
-  int total_sigma2 = 0;
+
   double proposal_sig = -1.0;
   arma::vec accept_beta(L, arma::fill::zeros);
   arma::vec total_accept(L, arma::fill::zeros);
@@ -948,9 +895,8 @@ Rcpp::List run_mcmc_opt(int iterations, int burn, int L,
       double accept_100 = accept_sigma2;
       if (iteration <= burn) {
         proposal_sig += (accept_100 / 100.0 > 0.4) ? 0.1 : -0.1;
-      } else {
-        total_sigma2 += accept_sigma2;
       }
+
       accept_sigma2 = 0;
     }
 

@@ -209,7 +209,6 @@ arma::mat get_K_cpp(int update,
                     int j = -1)
 {
   const int N = X.n_rows;
-  const int P = X.n_cols;
 
   arma::mat Eta_work = Eta;   // local copy
 
@@ -713,7 +712,7 @@ Rcpp::List run_mcmc(int iterations, int burn, int L,
   arma::vec ll_save(iterations);
 
   int accept_sigma2 = 0;
-  int total_sigma2 = 0;
+
   double proposal_sig = -1.0;
   arma::vec accept_beta(L, arma::fill::zeros);
   arma::vec total_accept(L, arma::fill::zeros);
@@ -773,9 +772,8 @@ Rcpp::List run_mcmc(int iterations, int burn, int L,
       double accept_100 = accept_sigma2;
       if (iteration <= burn) {
         proposal_sig += (accept_100 / 100.0 > 0.4) ? 0.1 : -0.1;
-      } else {
-        total_sigma2 += accept_sigma2;
       }
+
       accept_sigma2 = 0;
     }
 

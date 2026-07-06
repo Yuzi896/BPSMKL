@@ -1,5 +1,5 @@
 Package: BPSMKL
-Title: Bayesian Pathway-Structured Multiple Kernel Kearning (BPS-MKL)
+Title: Bayesian Pathway-Structured Multiple Kernel Learning (BPS-MKL)
 Version: 0.0.0.9000
 Authors@R: 
     person("Yuzi", "Mi", , "mi000014@umn.edu", role = c("aut", "cre"))
