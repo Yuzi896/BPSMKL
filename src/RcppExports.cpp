@@ -12,8 +12,8 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // run_mcmc_opt
-Rcpp::List run_mcmc_opt(int iterations, int burn, int L, const Rcpp::List& As, const arma::vec& Y, const arma::mat& X, const Rcpp::List& inits, const Rcpp::IntegerVector& landmark_idx_R);
-RcppExport SEXP _BPSMKL_run_mcmc_opt(SEXP iterationsSEXP, SEXP burnSEXP, SEXP LSEXP, SEXP AsSEXP, SEXP YSEXP, SEXP XSEXP, SEXP initsSEXP, SEXP landmark_idx_RSEXP) {
+Rcpp::List run_mcmc_opt(int iterations, int burn, int L, const Rcpp::List& As, const arma::vec& Y, const arma::mat& X, const Rcpp::List& inits, const Rcpp::IntegerVector& landmark_idx_R, int pilot_iterations, Rcpp::Nullable<Rcpp::IntegerVector> pilot_burn, const Rcpp::NumericVector& prior_lambda, Rcpp::Nullable<Rcpp::NumericMatrix> X_cov, bool pseudo_mcmc);
+RcppExport SEXP _BPSMKL_run_mcmc_opt(SEXP iterationsSEXP, SEXP burnSEXP, SEXP LSEXP, SEXP AsSEXP, SEXP YSEXP, SEXP XSEXP, SEXP initsSEXP, SEXP landmark_idx_RSEXP, SEXP pilot_iterationsSEXP, SEXP pilot_burnSEXP, SEXP prior_lambdaSEXP, SEXP X_covSEXP, SEXP pseudo_mcmcSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -25,7 +25,28 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
     Rcpp::traits::input_parameter< const Rcpp::List& >::type inits(initsSEXP);
     Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type landmark_idx_R(landmark_idx_RSEXP);
-    rcpp_result_gen = Rcpp::wrap(run_mcmc_opt(iterations, burn, L, As, Y, X, inits, landmark_idx_R));
+    Rcpp::traits::input_parameter< int >::type pilot_iterations(pilot_iterationsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerVector> >::type pilot_burn(pilot_burnSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type prior_lambda(prior_lambdaSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type X_cov(X_covSEXP);
+    Rcpp::traits::input_parameter< bool >::type pseudo_mcmc(pseudo_mcmcSEXP);
+    rcpp_result_gen = Rcpp::wrap(run_mcmc_opt(iterations, burn, L, As, Y, X, inits, landmark_idx_R, pilot_iterations, pilot_burn, prior_lambda, X_cov, pseudo_mcmc));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cal_lik
+double cal_lik(const arma::vec& gammas, const arma::vec& betas, const arma::vec& Y, const std::vector<arma::mat>& K_cache, int L, double sigma2);
+RcppExport SEXP _BPSMKL_cal_lik(SEXP gammasSEXP, SEXP betasSEXP, SEXP YSEXP, SEXP K_cacheSEXP, SEXP LSEXP, SEXP sigma2SEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::vec& >::type gammas(gammasSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type betas(betasSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type Y(YSEXP);
+    Rcpp::traits::input_parameter< const std::vector<arma::mat>& >::type K_cache(K_cacheSEXP);
+    Rcpp::traits::input_parameter< int >::type L(LSEXP);
+    Rcpp::traits::input_parameter< double >::type sigma2(sigma2SEXP);
+    rcpp_result_gen = Rcpp::wrap(cal_lik(gammas, betas, Y, K_cache, L, sigma2));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -48,7 +69,7 @@ BEGIN_RCPP
 END_RCPP
 }
 // extract_edges_fast
-IntegerMatrix extract_edges_fast(const arma::mat& A);
+Rcpp::IntegerMatrix extract_edges_fast(const arma::mat& A);
 RcppExport SEXP _BPSMKL_extract_edges_fast(SEXP ASEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
@@ -59,8 +80,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // run_mcmc
-Rcpp::List run_mcmc(int iterations, int burn, int L, const Rcpp::List& As, const arma::vec& Y, const arma::mat& X, const Rcpp::List& inits);
-RcppExport SEXP _BPSMKL_run_mcmc(SEXP iterationsSEXP, SEXP burnSEXP, SEXP LSEXP, SEXP AsSEXP, SEXP YSEXP, SEXP XSEXP, SEXP initsSEXP) {
+Rcpp::List run_mcmc(int iterations, int burn, int L, const Rcpp::List& As, const arma::vec& Y, const arma::mat& X, const Rcpp::List& inits, int pilot_iterations, Rcpp::Nullable<Rcpp::IntegerVector> pilot_burn, const Rcpp::NumericVector& prior_lambda, Rcpp::Nullable<Rcpp::NumericMatrix> X_cov, bool pseudo_mcmc);
+RcppExport SEXP _BPSMKL_run_mcmc(SEXP iterationsSEXP, SEXP burnSEXP, SEXP LSEXP, SEXP AsSEXP, SEXP YSEXP, SEXP XSEXP, SEXP initsSEXP, SEXP pilot_iterationsSEXP, SEXP pilot_burnSEXP, SEXP prior_lambdaSEXP, SEXP X_covSEXP, SEXP pseudo_mcmcSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -71,16 +92,22 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const arma::vec& >::type Y(YSEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
     Rcpp::traits::input_parameter< const Rcpp::List& >::type inits(initsSEXP);
-    rcpp_result_gen = Rcpp::wrap(run_mcmc(iterations, burn, L, As, Y, X, inits));
+    Rcpp::traits::input_parameter< int >::type pilot_iterations(pilot_iterationsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerVector> >::type pilot_burn(pilot_burnSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type prior_lambda(prior_lambdaSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type X_cov(X_covSEXP);
+    Rcpp::traits::input_parameter< bool >::type pseudo_mcmc(pseudo_mcmcSEXP);
+    rcpp_result_gen = Rcpp::wrap(run_mcmc(iterations, burn, L, As, Y, X, inits, pilot_iterations, pilot_burn, prior_lambda, X_cov, pseudo_mcmc));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_BPSMKL_run_mcmc_opt", (DL_FUNC) &_BPSMKL_run_mcmc_opt, 8},
+    {"_BPSMKL_run_mcmc_opt", (DL_FUNC) &_BPSMKL_run_mcmc_opt, 13},
+    {"_BPSMKL_cal_lik", (DL_FUNC) &_BPSMKL_cal_lik, 6},
     {"_BPSMKL_get_K_cpp", (DL_FUNC) &_BPSMKL_get_K_cpp, 8},
     {"_BPSMKL_extract_edges_fast", (DL_FUNC) &_BPSMKL_extract_edges_fast, 1},
-    {"_BPSMKL_run_mcmc", (DL_FUNC) &_BPSMKL_run_mcmc, 7},
+    {"_BPSMKL_run_mcmc", (DL_FUNC) &_BPSMKL_run_mcmc, 12},
     {NULL, NULL, 0}
 };
 

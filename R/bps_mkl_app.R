@@ -4,7 +4,7 @@
 #' by the optimized C++ sampler and then runs the approximate Nyström BPS-MKL
 #' algorithm.
 #'
-#' @param iterations Integer. Total number of MCMC iterations to run.
+#' @param iterations Positive integer. Total number of main MCMC iterations.
 #' @param burn Integer. Number of burn-in iterations used for proposal
 #'   adaptation.
 #' @param L Integer. Number of pathways.
@@ -25,18 +25,38 @@
 #' @param Etas List of `L` initial network matrices. Each matrix gives the
 #'   starting eta values for the candidate main effects and interactions in one
 #'   pathway.
+#' @param pilot_iteration Required integer. Number of beta pilot iterations.
+#'   With `pseudo_mcmc = TRUE`, `0` skips the pilot and fixes all gammas at `1`.
+#' @param pilot_burn Optional integer. Pilot burn-in. The default `NULL` uses
+#'   `floor(pilot_iteration / 2)`; specify a value to override it. A positive
+#'   pilot must retain at least two draws.
+#' @param X_cov Optional numeric covariate matrix with `length(Y)` rows and
+#'   full column rank. Defaults to `NULL`.
+#' @param pseudo_mcmc Logical, default `TRUE`. Estimate beta pseudo-priors only
+#'   when `TRUE` and both `pilot_iteration` and `iterations` are positive.
+#'   If `FALSE`, skip the pilot and use `N(0, 1)` beta pseudo-priors.
 #'
 #' @return A list with MCMC draws and diagnostics:
 #' \describe{
 #'   \item{`gamma_save`}{An `iterations` by `L` matrix of gamma draws.}
 #'   \item{`beta_save`}{An `iterations` by `L` matrix of beta draws.}
-#'   \item{`sigma_save`}{A numeric vector of sigma2 draws.}
+#'   \item{`beta_cov_save`}{An `iterations` by `ncol(X_cov)` matrix of
+#'   covariate coefficient draws, included only for nonempty `X_cov`.}
+#'   \item{`beta_pilot_save`}{A `pilot_iteration` by `L` matrix of all pilot
+#'   beta draws. Included only when `pseudo_mcmc = TRUE`; empty for a zero pilot.}
+#'   \item{`beta_pseudo_mean`}{An `L` by `1` numeric matrix of means of absolute
+#'   pilot beta draws retained after `pilot_burn`. Included only when
+#'   `pseudo_mcmc = TRUE`; empty for a zero pilot.}
+#'   \item{`beta_pseudo_sd`}{An `L` by `1` numeric matrix of `1.5` times the
+#'   standard deviations of absolute retained pilot beta draws. Included only when
+#'   `pseudo_mcmc = TRUE`; empty for a zero pilot.}
+#'   \item{`sigma_save`}{An `iterations` by `1` numeric matrix of sigma2 draws.}
 #'   \item{`eta_whole`}{A list of `L` matrices storing eta draws for the
 #'   candidate terms in each pathway.}
 #'   \item{`eta_idx`}{A list of `L` two-column matrices giving the one-based
 #'   predictor indices corresponding to the columns of `eta_whole`.}
 #'   \item{`lambda_save`}{An `iterations` by `2 * L` matrix of lambda draws.}
-#'   \item{`ll_save`}{A numeric vector of log-likelihood values.}
+#'   \item{`ll_save`}{An `iterations` by `1` numeric matrix of log-likelihood values.}
 #'   \item{`time`}{Time used to run the algorithm, returned
 #'   as a `difftime` object.}
 #' }
@@ -53,6 +73,7 @@
 #'   Y = Y,
 #'   X = X,
 #'   m = 50,
+#'   pilot_iteration = 1000,
 #'   sigma2 = sigma2,
 #'   betas = beta,
 #'   gammas = gamma,
@@ -68,7 +89,11 @@ bps_mkl_app <- function(iterations, burn, L, As, Y, X, m,
                         lambdas = NULL,
                         betas = NULL,
                         gammas = NULL,
-                        Etas = NULL) {
+                        Etas = NULL,
+                        pilot_iteration,
+                        pilot_burn = NULL,
+                        X_cov = NULL,
+                        pseudo_mcmc = TRUE) {
   if (nrow(X) != length(Y)) {
     stop("Y must have length nrow(X).", call. = FALSE)
   }
@@ -85,7 +110,7 @@ bps_mkl_app <- function(iterations, burn, L, As, Y, X, m,
   m <- as.integer(m)
   landmark_idx <- sort(sample(seq_len(n), m))
 
-  constants <- c(P_eta, P_gamma, 0.001, 1, .1, .1)
+  constants <- c(P_eta, P_gamma, 1, .1, .1)
 
   if (is.null(lambdas)) {
     lambdas <- rep(1, 2 * L)
@@ -137,7 +162,20 @@ bps_mkl_app <- function(iterations, burn, L, As, Y, X, m,
   inits <- list(constants, sigma2, lambdas, betas, gammas, Etas)
 
   start <- Sys.time()
-  res <- run_mcmc_opt(iterations, burn, L, As, Y, X, inits, landmark_idx)
+  res <- run_mcmc_opt(
+    iterations = iterations,
+    burn = burn,
+    L = L,
+    As = As,
+    Y = Y,
+    X = X,
+    inits = inits,
+    landmark_idx_R = landmark_idx,
+    pilot_iterations = pilot_iteration,
+    pilot_burn = pilot_burn,
+    X_cov = X_cov,
+    pseudo_mcmc = pseudo_mcmc
+  )
   end <- Sys.time()
 
   res$time <- end - start

@@ -17,11 +17,15 @@ bps_mkl(
   lambdas = NULL,
   betas = NULL,
   gammas = NULL,
-  Etas = NULL
+  Etas = NULL,
+  pilot_iteration,
+  pilot_burn = NULL,
+  X_cov = NULL,
+  pseudo_mcmc = TRUE
 )
 }
 \arguments{
-\item{iterations}{Integer. Total number of MCMC iterations to run.}
+\item{iterations}{Positive integer. Total number of main MCMC iterations.}
 
 \item{burn}{Integer. Number of burn-in iterations used for proposal
 adaptation.}
@@ -52,19 +56,43 @@ main-effect bandwidths for each pathway.}
 \item{Etas}{List of \code{L} initial network matrices. Each matrix gives the
 starting eta values for the candidate main effects and interactions in one
 pathway.}
+
+\item{pilot_iteration}{Required integer. Number of beta pilot iterations.
+With \code{pseudo_mcmc = TRUE}, \code{0} skips the pilot and fixes all gammas at \code{1}.}
+
+\item{pilot_burn}{Optional integer. Pilot burn-in. The default \code{NULL} uses
+\code{floor(pilot_iteration / 2)}; specify a value to override it. A positive
+pilot must retain at least two draws.}
+
+\item{X_cov}{Optional numeric covariate matrix with \code{length(Y)} rows and
+full column rank. Defaults to \code{NULL}.}
+
+\item{pseudo_mcmc}{Logical, default \code{TRUE}. Estimate beta pseudo-priors only
+when \code{TRUE} and both \code{pilot_iteration} and \code{iterations} are positive.
+If \code{FALSE}, skip the pilot and use \code{N(0, 1)} beta pseudo-priors.}
 }
 \value{
 A list with MCMC draws and diagnostics:
 \describe{
 \item{\code{gamma_save}}{An \code{iterations} by \code{L} matrix of gamma draws.}
 \item{\code{beta_save}}{An \code{iterations} by \code{L} matrix of beta draws.}
-\item{\code{sigma_save}}{A numeric vector of sigma2 draws.}
+\item{\code{beta_cov_save}}{An \code{iterations} by \code{ncol(X_cov)} matrix of
+covariate coefficient draws, included only for nonempty \code{X_cov}.}
+\item{\code{beta_pilot_save}}{A \code{pilot_iteration} by \code{L} matrix of all pilot
+beta draws. Included only when \code{pseudo_mcmc = TRUE}; empty for a zero pilot.}
+\item{\code{beta_pseudo_mean}}{An \code{L} by \code{1} numeric matrix of means of absolute
+pilot beta draws retained after \code{pilot_burn}. Included only when
+\code{pseudo_mcmc = TRUE}; empty for a zero pilot.}
+\item{\code{beta_pseudo_sd}}{An \code{L} by \code{1} numeric matrix of \code{1.5} times the
+standard deviations of absolute retained pilot beta draws. Included only when
+\code{pseudo_mcmc = TRUE}; empty for a zero pilot.}
+\item{\code{sigma_save}}{An \code{iterations} by \code{1} numeric matrix of sigma2 draws.}
 \item{\code{eta_whole}}{A list of \code{L} matrices storing eta draws for the
 candidate terms in each pathway.}
 \item{\code{eta_idx}}{A list of \code{L} two-column matrices giving the one-based
 predictor indices corresponding to the columns of \code{eta_whole}.}
 \item{\code{lambda_save}}{An \code{iterations} by \code{2 * L} matrix of lambda draws.}
-\item{\code{ll_save}}{A numeric vector of log-likelihood values.}
+\item{\code{ll_save}}{An \code{iterations} by \code{1} numeric matrix of log-likelihood values.}
 \item{\code{time}}{Time used to run the algorithm, returned
 as a \code{difftime} object.}
 }
@@ -108,6 +136,7 @@ result <- bps_mkl(
   As = dat$A,
   Y = dat$Y,
   X = dat$X,
+  pilot_iteration = 1000,
   sigma2 = sigma2,
   betas = beta,
   gammas = gamma
